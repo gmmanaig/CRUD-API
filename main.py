@@ -16,26 +16,26 @@ tasks_list.append(Task(id=1,title="Study Japanese",done=True))
 tasks_list.append(Task(id=2,title="Cook Pancakes",done=False))
 tasks_list.append(Task(id=3,title="Take a Bath",done=True))
 
-@app.get("/")
+@app.get("/", summary="Return the API name, version and available endpoints.")
 async def root():
     return { "name": "Task API", "version": "1.0", "endpoints": ["/tasks"] }
 
-@app.get("/health")
+@app.get("/health", summary="Check that the server is alive.")
 async def root():
     return { "status": "ok" }
 
-@app.get("/tasks")
+@app.get("/tasks", summary="List all tasks.")
 async def all_tasks():
     return tasks_list
 
-@app.get("/tasks/{task_id}")
+@app.get("/tasks/{task_id}", summary="Get a single task by its id.")
 async def find_task_id(task_id: int):
     for x in tasks_list:
         if x.id == task_id:
             return x
     raise HTTPException(status_code=404, detail={ "error": f"Task {task_id} not found" })
 
-@app.post("/tasks", status_code=201)
+@app.post("/tasks", status_code=201, summary="Create a new task from a title. The id is assigned automatically and done starts as false.")
 async def create_item(new_task: Task):
     if new_task.title is None:
         raise HTTPException(status_code=400, detail={"error": "Missing Title"})
@@ -55,7 +55,7 @@ async def create_item(new_task: Task):
     tasks_list.append(new_task)
     return new_task
 
-@app.put("/tasks/{task_id}")
+@app.put("/tasks/{task_id}", summary="Update the title and/or done status of a task.")
 async def change_task(task_id: int, body: dict):
     current_ids = [t.id for t in tasks_list]
     if task_id not in current_ids:
@@ -75,7 +75,7 @@ async def change_task(task_id: int, body: dict):
                 x.done = body["done"]
             return x
 
-@app.delete("/tasks/{task_id}", status_code=204)
+@app.delete("/tasks/{task_id}", status_code=204, summary="Delete a task by its id.")
 async def delete_task(task_id: int):
     current_ids = [t.id for t in tasks_list]
     if task_id not in current_ids:
