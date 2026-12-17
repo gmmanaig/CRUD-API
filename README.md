@@ -70,4 +70,4 @@ content-type: application/json
 
 Interactive docs are generated automatically at http://127.0.0.1:8000/docs while the server is running.
 
-![Swagger UI showing all endpoints](swagger.jpg)
+![Swagger UI showing all endpoints](swagger.JPG)
