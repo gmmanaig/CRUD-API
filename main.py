@@ -54,3 +54,34 @@ async def create_item(new_task: Task):
 
     tasks_list.append(new_task)
     return new_task
+
+@app.put("/tasks/{task_id}")
+async def change_task(task_id: int, body: dict):
+    current_ids = [t.id for t in tasks_list]
+    if task_id not in current_ids:
+        raise HTTPException(status_code=404, detail={"error": "Unknown id"})
+
+    elif "title" not in body.keys() and "done" not in body.keys():
+        raise HTTPException(status_code=400, detail={"error": "Empty Body"})
+
+    elif ("title" in body.keys() and not isinstance(body["title"], str)) or ("done" in body.keys() and not isinstance(body["done"], bool)):
+            raise HTTPException(status_code=400, detail={"error": "Invalid Body"})
+
+    for x in tasks_list: # Find Task with the Task ID
+        if x.id == task_id: # Get Task with the Task ID
+            if "title" in body.keys():
+                x.title = body["title"]
+            if "done" in body.keys():
+                x.done = body["done"]
+            return x
+
+@app.delete("/tasks/{task_id}", status_code=204)
+async def delete_task(task_id: int):
+    current_ids = [t.id for t in tasks_list]
+    if task_id not in current_ids:
+        raise HTTPException(status_code=404, detail={"error": "Unknown id"})
+
+    for x in tasks_list:
+        if x.id == task_id:
+            tasks_list.remove(x)
+            return "{}"
