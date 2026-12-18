@@ -1,5 +1,6 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
+from fastapi.responses import JSONResponse
 
 class Task(BaseModel):
     id: int  | None = None
@@ -15,6 +16,10 @@ app = FastAPI()
 tasks_list.append(Task(id=1,title="Study Japanese",done=True))
 tasks_list.append(Task(id=2,title="Cook Pancakes",done=False))
 tasks_list.append(Task(id=3,title="Take a Bath",done=True))
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    return JSONResponse(status_code=exc.status_code, content=exc.detail)
 
 @app.get("/", summary="Return the API name, version and available endpoints.")
 async def root():
