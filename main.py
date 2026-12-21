@@ -18,6 +18,11 @@ if count == 0:
     """)
     con.commit()
 
+class Task(BaseModel):
+    id: int  | None = None
+    title: str | None = None
+    done: bool | None = None
+    
 app = FastAPI()
 
 @app.exception_handler(HTTPException)
