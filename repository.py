@@ -1,4 +1,5 @@
 import os, psycopg
+from fastapi import HTTPException
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -27,3 +28,19 @@ def init_db():
                         ("Take a Bath", True),
                     ],
                 )
+
+def get_all_tasks():
+    with psycopg.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM tasks")
+            rows = cur.fetchall()
+            return [{"id": r[0], "title": r[1], "done": bool(r[2])} for r in rows]
+
+def get_task(task_id: int):
+    with psycopg.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM tasks WHERE id = %s", (task_id,))
+            r = cur.fetchone()
+            if r is None:
+                raise HTTPException(status_code=404, detail={ "error": f"Task {task_id} not found" })
+            return {"id": r[0], "title": r[1], "done": bool(r[2])}
