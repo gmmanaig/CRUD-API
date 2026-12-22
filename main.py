@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 from fastapi.responses import JSONResponse
 import sqlite3
-from repository import init_db
+from repository import init_db, get_all_tasks, get_task
 
 init_db()
 
@@ -25,7 +25,10 @@ class Task(BaseModel):
     id: int  | None = None
     title: str | None = None
     done: bool | None = None
-    
+
+tasks_list = [
+]
+
 app = FastAPI()
 
 @app.exception_handler(HTTPException)
@@ -42,17 +45,11 @@ async def root():
 
 @app.get("/tasks", summary="List all tasks.")
 async def all_tasks():
-    cur.execute("SELECT * FROM tasks")
-    rows = cur.fetchall()
-    return [{"id": r[0], "title": r[1], "done": bool(r[2])} for r in rows]
+    return get_all_tasks()
 
 @app.get("/tasks/{task_id}", summary="Get a single task by its id.")
 async def find_task_id(task_id: int):
-    cur.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
-    r = cur.fetchone()
-    if r is None:
-        raise HTTPException(status_code=404, detail={ "error": f"Task {task_id} not found" })
-    return {"id": r[0], "title": r[1], "done": bool(r[2])}
+    return get_task(task_id)
 
 @app.post("/tasks", status_code=201, summary="Create a new task from a title. The id is assigned automatically and done starts as false.")
 async def create_item(new_task: Task):
