@@ -2,6 +2,9 @@ from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 from fastapi.responses import JSONResponse
 import sqlite3
+from repository import init_db
+
+init_db()
 
 con = sqlite3.connect("tasks.db")
 cur = con.cursor()
