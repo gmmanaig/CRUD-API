@@ -38,6 +38,29 @@ On the first start, the app creates `tasks.db`, creates the `tasks` table, and i
  
 The database file is `tasks.db`, in the folder where the server is started. It is created automatically on first run and is listed in `.gitignore`, so each clone starts fresh with the three example tasks. To reset your own copy, stop the server, delete `tasks.db`, and start it again.
  
+## Postgres database (Docker)
+ 
+Assignment 3 moves the data from a SQLite file to a real PostgreSQL server running in Docker. Start it with one command (requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) to be running):
+ 
+```bash
+docker run --name taskdb -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=tasks -p 5432:5432 -v taskdata:/var/lib/postgresql/data -d postgres:16
+```
+ 
+- `--name taskdb` names the container.
+- `-e POSTGRES_PASSWORD=dev` and `-e POSTGRES_DB=tasks` set the password and create a database called `tasks`.
+- `-p 5432:5432` makes the database reachable on `localhost:5432`.
+- `-v taskdata:/var/lib/postgresql/data` stores the data in a named volume, so it survives restarts.
+- `postgres:16` pins Postgres 16, because the latest image uses a different data directory and the container crashes with this command.
+ 
+Check that it's running and open a SQL prompt inside it:
+ 
+```bash
+docker ps
+docker exec -it taskdb psql -U postgres -d tasks
+```
+ 
+Type `\dt` to list tables and `\q` to leave. Stop and restart the container with `docker stop taskdb` and `docker start taskdb`.
+ 
 ## Endpoints
  
 | Method | Path | Description | Success | Errors |
@@ -102,4 +125,5 @@ It marked every task as completed, and `GET /tasks` immediately returned `"done"
  
 ## Development history
  
-This project started as an in-memory API (Assignment 1, commits in this repo). The step-by-step commits for the SQLite stages are in a separate repo: [Week 2 database project](https://github.com/gmmanaig/CRUD-with-DB).
+This project started as an in-memory API (Assignment 1, commits in this repo). The step-by-step commits for the SQLite stages are in a separate repo: [Week 2 database project](https://github.com/YOUR-USERNAME/YOUR-WEEK2-REPO).
+ 
