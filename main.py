@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 from fastapi.responses import JSONResponse
 import sqlite3
-from repository import init_db, get_all_tasks, get_task
+from repository import init_db, get_all_tasks, get_task, post_task, put_task, delete_a_task
 
 init_db()
 
@@ -53,46 +53,12 @@ async def find_task_id(task_id: int):
 
 @app.post("/tasks", status_code=201, summary="Create a new task from a title. The id is assigned automatically and done starts as false.")
 async def create_item(new_task: Task):
-    if new_task.title is None:
-        raise HTTPException(status_code=400, detail={"error": "Missing Title"})
-        
-    elif new_task.title.strip() == "":
-        raise HTTPException(status_code=400, detail={"error": "Empty Title"})
-    
-    cur.execute("INSERT INTO tasks (title, done) VALUES (?, ?)", (new_task.title, 0))
-    new_id = cur.lastrowid
-    con.commit()
-    return {"id": new_id, "title": new_task.title, "done": False}
+    return post_task(new_task)
 
 @app.put("/tasks/{task_id}", summary="Update the title and/or done status of a task.")
 async def change_task(task_id: int, body: dict):
-    cur.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
-    r = cur.fetchone()
-    if r is None:
-        raise HTTPException(status_code=404, detail={"error": "Unknown id"})
-
-    elif "title" not in body.keys() and "done" not in body.keys():
-        raise HTTPException(status_code=400, detail={"error": "Empty Body"})
-
-    elif ("title" in body.keys() and not isinstance(body["title"], str)) or ("done" in body.keys() and not isinstance(body["done"], bool)):
-            raise HTTPException(status_code=400, detail={"error": "Invalid Body"})
-
-    cur.execute(
-    "UPDATE tasks SET title = COALESCE(?, title), done = COALESCE(?, done) WHERE id = ?",
-    (body.get("title"), body.get("done"), task_id),
-    )
-
-    con.commit()
-    cur.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
-    r = cur.fetchone()
-    return {"id": r[0], "title": r[1], "done": bool(r[2])}
+    return put_task(task_id, body)
 
 @app.delete("/tasks/{task_id}", status_code=204, summary="Delete a task by its id.")
 async def delete_task(task_id: int):
-    cur.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
-    r = cur.fetchone()
-    if r is None:
-        raise HTTPException(status_code=404, detail={"error": "Unknown id"})
-
-    cur.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
-    con.commit()
+    return delete_a_task(task_id)
