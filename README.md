@@ -1,6 +1,6 @@
 # Task API
  
-A small CRUD REST API for managing a to-do list, built with [FastAPI](https://fastapi.tiangolo.com/) and SQLite. Tasks are stored in a database file (`tasks.db`), so they survive server restarts. Three sample tasks are added automatically the first time the server starts.
+A small CRUD REST API for managing a to-do list, built with [FastAPI](https://fastapi.tiangolo.com/) and PostgreSQL. The API and the database each run in their own Docker container, and one command starts both. Tasks are stored in a Postgres volume, so they survive restarts. Three example tasks are added automatically the first time the stack starts.
  
 Each task looks like this:
  
@@ -8,58 +8,42 @@ Each task looks like this:
 { "id": 1, "title": "Study Japanese", "done": true }
 ```
  
-## Install & Run
+## Run it (one command)
  
-Requires Python 3.10+. SQLite is built into Python, so there is nothing extra to set up for the database.
- 
-```bash
-pip install "fastapi[standard]"
-```
- 
-Start the project (one command):
+Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Podman) to be running. Nothing else needs to be installed.
  
 ```bash
-fastapi dev main.py
+git clone https://github.com/gmmanaig/CRUD-API.git
+cd CRUD-API
+cp .env.example .env && docker compose up
 ```
  
-The API is now available at http://127.0.0.1:8000, and interactive docs are at http://127.0.0.1:8000/docs.
+On Windows PowerShell, use `copy .env.example .env && docker compose up`.
  
-> If the `fastapi` command isn't recognized (common on Windows), use `python -m fastapi dev main.py` instead.
+The first start builds the API image and creates the database, so it takes a minute. When it's ready:
  
-On the first start, the app creates `tasks.db`, creates the `tasks` table, and inserts three example tasks. Opening `http://127.0.0.1:8000/tasks` should return them. No manual setup is needed.
+- API: http://localhost:8000
+- Interactive docs: http://localhost:8000/docs
  
-## Why SQLite?
- 
-- **Single file:** the whole database is one file, `tasks.db`.
-- **Zero setup:** it ships with Python, so there is no server to install or configure.
-- **Survives restarts:** unlike a Python list in memory, the data stays after the server stops.
- 
-## Where the database lives
- 
-The database file is `tasks.db`, in the folder where the server is started. It is created automatically on first run and is listed in `.gitignore`, so each clone starts fresh with the three example tasks. To reset your own copy, stop the server, delete `tasks.db`, and start it again.
- 
-## Postgres database (Docker)
- 
-Assignment 3 moves the data from a SQLite file to a real PostgreSQL server running in Docker. Start it with one command (requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) to be running):
+Check it with:
  
 ```bash
-docker run --name taskdb -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=tasks -p 5432:5432 -v taskdata:/var/lib/postgresql/data -d postgres:16
+curl -i http://localhost:8000/tasks
 ```
  
-- `--name taskdb` names the container.
-- `-e POSTGRES_PASSWORD=dev` and `-e POSTGRES_DB=tasks` set the password and create a database called `tasks`.
-- `-p 5432:5432` makes the database reachable on `localhost:5432`.
-- `-v taskdata:/var/lib/postgresql/data` stores the data in a named volume, so it survives restarts.
-- `postgres:16` pins Postgres 16, because the latest image uses a different data directory and the container crashes with this command.
+It should return `200` and the three example tasks. No manual database setup is needed: on startup the API creates the `tasks` table if it doesn't exist and seeds the three examples only when the table is empty.
  
-Check that it's running and open a SQL prompt inside it:
+Stop everything with `docker compose down`. Your tasks are kept in the `taskdata` volume, so they are still there after the next `docker compose up`. To wipe the data and start fresh, run `docker compose down -v`.
  
-```bash
-docker ps
-docker exec -it taskdb psql -U postgres -d tasks
-```
+## Configuration
  
-Type `\dt` to list tables and `\q` to leave. Stop and restart the container with `docker stop taskdb` and `docker start taskdb`.
+Settings come from a `.env` file, which is git-ignored so passwords never reach GitHub. `.env.example` is committed and lists every variable with a placeholder value. Copy it to `.env` and fill in your own values.
+ 
+| Variable | What it is | Example |
+|----------|------------|---------|
+| `DATABASE_URL` | Connection string the API uses to reach Postgres | `postgres://postgres:your_password@db:5432/tasks` |
+ 
+Inside Docker Compose the database host is the service name `db`, not `localhost`.
  
 ## Endpoints
  
@@ -69,7 +53,7 @@ Type `\dt` to list tables and `\q` to leave. Stop and restart the container with
 | GET | `/health` | Health check, returns `{"status": "ok"}` | 200 | |
 | GET | `/tasks` | List all tasks | 200 | |
 | GET | `/tasks/{task_id}` | Get one task by id | 200 | 404 if the id doesn't exist |
-| POST | `/tasks` | Create a task. Body: `{"title": "Buy milk"}`. The id is assigned automatically by SQLite and `done` starts as `false` | 201 | 400 if the title is missing or empty |
+| POST | `/tasks` | Create a task. Body: `{"title": "Buy milk"}`. The id is assigned by Postgres and `done` starts as `false` | 201 | 400 if the title is missing or empty |
 | PUT | `/tasks/{task_id}` | Update a task. Body may include `title` (string) and/or `done` (boolean) | 200 | 400 if the body is empty or has the wrong types, 404 if the id doesn't exist |
 | DELETE | `/tasks/{task_id}` | Delete a task | 204 (no body) | 404 if the id doesn't exist |
  
@@ -91,7 +75,7 @@ Output:
  
 ```
 HTTP/1.1 201 Created
-date: Thu, 17 Dec 2026 02:07:13 GMT
+date: Thu, 31 Dec 2026 02:07:13 GMT
 server: uvicorn
 content-length: 40
 content-type: application/json
@@ -103,27 +87,30 @@ content-type: application/json
  
 ## Swagger UI
  
-Interactive docs are generated automatically at http://127.0.0.1:8000/docs while the server is running.
+Interactive docs are generated automatically at http://localhost:8000/docs while the stack is running.
  
 ![Swagger UI showing all endpoints](swagger.JPG)
  
-## Exploring the database
+## Looking inside the database
  
-The API and [DB Browser for SQLite](https://sqlitebrowser.org/) read the same `tasks.db` file, so a change made by hand shows up in the API right away, with no server restart and no syncing.
+With the stack running, open a SQL prompt inside the database container:
  
-The `tasks` table open in DB Browser:
- 
-![tasks.db open in DB Browser for SQLite](db-browser.png)
- 
-Query run by hand in the **Execute SQL** tab (followed by **Write Changes**):
- 
-```sql
-UPDATE tasks SET done = 1;
+```bash
+docker compose exec db psql -U postgres -d tasks
 ```
  
-It marked every task as completed, and `GET /tasks` immediately returned `"done": true` for all of them.
+Then list the tables and read the rows:
+ 
+```sql
+\dt
+SELECT * FROM tasks;
+```
+ 
+Type `\q` to leave. The data stored in Postgres:
+ 
+![tasks table in Postgres](db-screenshot.png)
  
 ## Development history
  
-This project started as an in-memory API (Assignment 1, commits in this repo). The step-by-step commits for the SQLite stages are in a separate repo: [Week 2 database project](https://github.com/YOUR-USERNAME/YOUR-WEEK2-REPO).
+This repo started as an in-memory API (Assignment 1) and moved to SQLite (Assignment 2), then to Postgres in Docker (this version). The step-by-step commits for the SQLite stages are in a separate repo: [Week 2 database project](https://github.com/YOUR-USERNAME/YOUR-WEEK2-REPO).
  
