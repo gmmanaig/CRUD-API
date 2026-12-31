@@ -108,7 +108,7 @@ SELECT * FROM tasks;
  
 Type `\q` to leave. The data stored in Postgres:
  
-![tasks table in Postgres](db-screenshot.png)
+![tasks table in Postgres](db-screenshot.PNG)
  
 ## Development history
  
