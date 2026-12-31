@@ -1,33 +1,14 @@
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 from fastapi.responses import JSONResponse
-import sqlite3
 from repository import init_db, get_all_tasks, get_task, post_task, put_task, delete_a_task
 
 init_db()
-
-con = sqlite3.connect("tasks.db")
-cur = con.cursor()
-cur.execute("CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY, title TEXT NOT NULL, done INTEGER DEFAULT 0)")
-
-cur.execute("SELECT COUNT(*) FROM tasks") # Puts number of rows to cursor
-count = cur.fetchone()[0] # Reads the value on the cursor
-
-if count == 0:
-    cur.execute("""INSERT INTO tasks(title, done) VALUES
-        ("Study Japanese", 1),
-        ("Cook Pancakes", 0),
-        ("Take a Bath", 1)
-    """)
-    con.commit()
 
 class Task(BaseModel):
     id: int  | None = None
     title: str | None = None
     done: bool | None = None
-
-tasks_list = [
-]
 
 app = FastAPI()
 
